@@ -6,6 +6,7 @@ import { Upload } from "tus-js-client";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { getSupabasePublicConfig } from "@/lib/supabase/config";
 import { mediaFormat, photoAccept, productMediaAccept, videoAccept } from "@/lib/media/formats";
+import { createBrowserId } from "@/lib/browser-id";
 import { Field, Notice } from "@/components/admin";
 
 const chunkSize = 6 * 1024 * 1024;
@@ -72,7 +73,7 @@ export function MediaUpload({ bucket, pathPrefix, maxPhotoBytes, maxVideoBytes, 
 
     setBusy(true);
     const client = createSupabaseBrowserClient();
-    if (pending.current?.file !== file) pending.current = { file, path: `${pathPrefix}/${crypto.randomUUID()}.${format.extension}`, uploaded: false };
+    if (pending.current?.file !== file) pending.current = { file, path: `${pathPrefix}/${createBrowserId()}.${format.extension}`, uploaded: false };
     const uploadState = pending.current;
     const path = uploadState.path;
 
