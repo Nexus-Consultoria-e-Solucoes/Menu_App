@@ -1,6 +1,6 @@
 # Menu App
 
-Plataforma de cardápios digitais gratuitos, com páginas públicas renderizadas no servidor e portais administrativos. A primeira release está sendo desenvolvida com Next.js, TypeScript, Tailwind CSS e Supabase.
+Plataforma de cardápios digitais gratuitos, com páginas públicas renderizadas no servidor e portais administrativos. A primeira release foi implementada e validada localmente com Next.js, TypeScript, Tailwind CSS e Supabase.
 
 ## Desenvolvimento local
 
@@ -30,6 +30,6 @@ npm run build
 
 ## Especificações e migrações
 
-O escopo da primeira release, suas decisões e o acompanhamento da implementação estão em `openspec/changes/launch-restaurant-menu/`. As regras de colaboração estão em `AGENTS.md`.
+Os requisitos da primeira release estão em [openspec/specs](openspec/specs/). As decisões, o projeto técnico e a implementação concluída estão na [change arquivada](openspec/changes/archive/2026-12-20-launch-restaurant-menu/). A implantação está planejada na [change deploy-menu-app-release](openspec/changes/deploy-menu-app-release/). As regras de colaboração estão em `AGENTS.md`.
 
-As migrações estão em `supabase/migrations/`. Durante o desenvolvimento, use a instância local. Na implantação autorizada, a integração nativa com o GitHub aplicará as migrações no projeto Supabase hospedado.
+As migrações estão em `supabase/migrations/`, consolidadas em um arquivo de esquema inicial e outro de configurações obrigatórias. Durante o desenvolvimento, use a instância local. Na implantação autorizada, a integração nativa com o GitHub aplicará as migrações no projeto Supabase hospedado.

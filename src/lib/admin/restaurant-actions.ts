@@ -5,7 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { palettes } from "@/lib/theme/palettes";
 import { typographyPresets } from "@/lib/theme/typography";
 import { ensureDatabase, submitChange } from "./feedback";
-import { formInteger, formPairs, formPrice, formRequired, formSlug, formValue } from "./forms";
+import { formCoordinates, formInteger, formPairs, formPrice, formRequired, formSlug, formValue } from "./forms";
 
 const workspace = (restaurantId: string) => `/admin/${restaurantId}`;
 
@@ -14,15 +14,14 @@ export async function saveBrandProfile(restaurantId: string, data: FormData) {
   const client = await createSupabaseServerClient();
   await submitChange(`${workspace(restaurantId)}/perfil`, async () => {
     const palette = formRequired(data, "palette");
-    const layout = formRequired(data, "layout");
     const typography = formRequired(data, "typography");
-    if (!Object.hasOwn(palettes, palette) || !["list", "gallery", "text"].includes(layout) || !Object.hasOwn(typographyPresets, typography)) {
+    if (!Object.hasOwn(palettes, palette) || !Object.hasOwn(typographyPresets, typography)) {
       throw new Error("Selecione uma configuração visual disponível.");
     }
     ensureDatabase(await client.from("restaurants").update({
       name: formRequired(data, "name"), description: formValue(data, "description") || null,
       contacts: formPairs(data, "contacts"), social_links: formPairs(data, "social_links"),
-      theme: { palette, layout, typography },
+      theme: { palette, typography },
     }).eq("id", restaurantId));
   });
 }
@@ -47,6 +46,7 @@ export async function saveUnitProfile(restaurantId: string, unitId: string, data
       address_complement: formValue(data, "address_complement") || null, district: formValue(data, "district") || null,
       city: formRequired(data, "city"), state: formValue(data, "state") || null,
       postal_code: formValue(data, "postal_code") || null, time_zone: timeZone, contacts: formPairs(data, "contacts"),
+      ...formCoordinates(data),
     }).eq("restaurant_id", restaurantId).eq("id", unitId));
   });
 }
@@ -135,6 +135,25 @@ export async function saveCategory(restaurantId: string, menuId: string, categor
     ensureDatabase(await (categoryId
       ? table.update(values).eq("id", categoryId).eq("menu_id", menuId).eq("restaurant_id", restaurantId)
       : table.insert({ ...values, menu_id: menuId, restaurant_id: restaurantId })));
+  });
+}
+
+export async function saveHighlights(restaurantId: string, menuId: string, data: FormData) {
+  await requireRestaurantScope(restaurantId, { shared: true });
+  const client = await createSupabaseServerClient();
+  await submitChange(`${workspace(restaurantId)}/cardapios/${menuId}`, async () => {
+    const products = data.getAll("highlight").filter((value): value is string => typeof value === "string");
+    const ordered = products.map(id => ({ id, order: formInteger(data, `order_${id}`) }))
+      .sort((a, b) => a.order - b.order).map(item => item.id);
+    ensureDatabase(await client.rpc("replace_menu_highlights", { target_menu: menuId, target_products: ordered }));
+  });
+}
+
+export async function moderateComment(restaurantId: string, productId: string, commentId: string) {
+  await requireRestaurantScope(restaurantId, { shared: true });
+  const client = await createSupabaseServerClient();
+  await submitChange(`${workspace(restaurantId)}/produtos/${productId}`, async () => {
+    ensureDatabase(await client.from("product_comments").delete().eq("restaurant_id", restaurantId).eq("product_id", productId).eq("id", commentId));
   });
 }
 

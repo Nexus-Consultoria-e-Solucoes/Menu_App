@@ -5,7 +5,7 @@ import { FormFeedback, type AdminSearch } from "@/components/admin/form-feedback
 import { MediaUpload } from "@/components/admin/media-upload";
 import { categoryLabel } from "@/lib/admin/category-labels";
 import { registerProductMedia, removeProductMedia, setProductCover } from "@/lib/admin/media-actions";
-import { addProductCategory, removeProductCategory, saveContextPrice, saveProduct, saveProductDietary, saveVariant, setProductAvailability, setProductPricing } from "@/lib/admin/restaurant-actions";
+import { addProductCategory, moderateComment, removeProductCategory, saveContextPrice, saveProduct, saveProductDietary, saveVariant, setProductAvailability, setProductPricing } from "@/lib/admin/restaurant-actions";
 import { getProductEditor, getWorkspace } from "@/lib/admin/restaurant-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -16,7 +16,7 @@ function priceInput(prices: Price[], variantId: string | null, menuId: string | 
   return row ? (row.amount_minor / 100).toFixed(2) : "";
 }
 
-export default async function ProductEditorPage({ params, searchParams }: { params: Promise<{ restaurantId: string; productId: string }>; searchParams: AdminSearch }) {
+export default async function ProductEditorPage({ params, searchParams }: { params: Promise<{ restaurantId: string; productId: string }>; searchParams: Promise<Awaited<AdminSearch> & { comentarios?: string }> }) {
   const { restaurantId, productId } = await params;
   const [{ actor }, editor, feedback] = await Promise.all([getWorkspace(restaurantId), getProductEditor(restaurantId, productId), searchParams]);
   const { product, categories, menus, units, assignments, variants, prices, media, categoryLinks, selectedDietary, dietary, availability, limits } = editor;
@@ -27,6 +27,10 @@ export default async function ProductEditorPage({ params, searchParams }: { para
   const videoCount = media.filter((item) => item.media_type === "video").length;
   const client = await createSupabaseServerClient();
   const { data: previews } = canEdit && media.length ? await client.storage.from("menu-media-originals").createSignedUrls(media.map((row) => row.storage_path), 300) : { data: [] };
+  const page = Number(feedback.comentarios ?? "1");
+  const commentOffset = Number.isSafeInteger(page) && page > 0 ? (page - 1) * 50 : 0;
+  const { data: comments, error: commentsError, count: commentCount } = canEdit ? await client.from("product_comments").select("id,author_name,body,created_at", { count: "exact" }).eq("restaurant_id", restaurantId).eq("product_id", productId).order("created_at", { ascending: false }).order("id").range(commentOffset, commentOffset + 49) : { data: [], error: null, count: 0 };
+  if (commentsError) throw new Error(commentsError.message);
 
   return <>
     <PageHeader title={product.name} description={product.publication_status === "published" ? "Publicado" : "Rascunho"} actions={<Link className="underline" href={`/admin/${restaurantId}/produtos`}>Todos os produtos</Link>} />
@@ -37,7 +41,7 @@ export default async function ProductEditorPage({ params, searchParams }: { para
           <Field label="Nome"><input name="name" defaultValue={product.name} required /></Field>
           <Field label="Slug"><input name="slug" defaultValue={product.slug} required /></Field>
           <Field label="Descrição"><textarea name="description" defaultValue={product.description} rows={4} /></Field>
-          <Field label="Publicação" hint="Para publicar, preencha descrição, categoria, mídia e, se informados, todos os preços."><select name="publication_status" defaultValue={product.publication_status}><option value="draft">Rascunho</option><option value="published">Publicado</option></select></Field>
+          <Field label="Publicação" hint="Para publicar, preencha descrição, categoria, mídia de capa e, se informados, todos os preços."><select name="publication_status" defaultValue={product.publication_status}><option value="draft">Rascunho</option><option value="published">Publicado</option></select></Field>
         </fieldset>
         {canEdit && <div><SubmitButton>Salvar produto</SubmitButton></div>}
       </form>
@@ -67,11 +71,11 @@ export default async function ProductEditorPage({ params, searchParams }: { para
       {categoryLinks.map((link) => {
         const category = categories.find((item) => item.id === link.category_id);
         if (!category) return null;
-        return <div key={link.category_id} className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 pb-2 text-sm"><span>{menus.find((menu) => menu.id === link.menu_id)?.name} · {categoryLabel(category, categories)}</span>{canEdit && <form action={removeProductCategory.bind(null, restaurantId, productId, link.category_id)}><button className="underline" type="submit">Remover vínculo</button></form>}</div>;
+        return <div key={link.category_id} className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 pb-2 text-sm"><span>{menus.find((menu) => menu.id === link.menu_id)?.name} · {categoryLabel(category, categories)}</span>{canEdit && !category.is_highlight && <form action={removeProductCategory.bind(null, restaurantId, productId, link.category_id)}><button className="underline" type="submit">Remover vínculo</button></form>}</div>;
       })}
       {!categoryLinks.length && <p className="text-sm">Nenhuma categoria associada.</p>}
       {canEdit && <form action={addProductCategory.bind(null, restaurantId, productId)} className="grid items-end gap-3 sm:grid-cols-2">
-        <Field label="Adicionar categoria"><select name="category_id" required defaultValue=""><option value="" disabled>Selecione uma categoria</option>{categories.filter((item) => !categoryLinks.some((link) => link.category_id === item.id)).map((category) => <option key={category.id} value={category.id}>{menus.find((menu) => menu.id === category.menu_id)?.name} · {categoryLabel(category, categories)}</option>)}</select></Field><div><SubmitButton>Vincular categoria</SubmitButton></div>
+        <Field label="Adicionar categoria"><select name="category_id" required defaultValue=""><option value="" disabled>Selecione uma categoria</option>{categories.filter((item) => !item.is_highlight && !categoryLinks.some((link) => link.category_id === item.id)).map((category) => <option key={category.id} value={category.id}>{menus.find((menu) => menu.id === category.menu_id)?.name} · {categoryLabel(category, categories)}</option>)}</select></Field><div><SubmitButton>Vincular categoria</SubmitButton></div>
       </form>}
     </Panel>
     <Panel title="Características alimentares">
@@ -81,7 +85,7 @@ export default async function ProductEditorPage({ params, searchParams }: { para
         {canEdit && <div><SubmitButton>Salvar características</SubmitButton></div>}
       </form>
     </Panel>
-    <Panel title="Fotos e vídeo">
+    <Panel title="Fotos e vídeos">
       <p className="text-sm">{photoCount} de {limits.max_photos_per_product} fotos · {videoCount} de {limits.max_videos_per_product} vídeos</p>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{media.map((item) => {
         const preview = previews?.find((entry) => entry.path === item.storage_path)?.signedUrl;
@@ -93,6 +97,18 @@ export default async function ProductEditorPage({ params, searchParams }: { para
       })}</div>
       {canEdit && (photoCount < limits.max_photos_per_product || videoCount < limits.max_videos_per_product) && <MediaUpload bucket="menu-media-originals" pathPrefix={`${restaurantId}/${productId}`} maxPhotoBytes={photoCount < limits.max_photos_per_product ? limits.max_photo_bytes : 0} maxVideoBytes={videoCount < limits.max_videos_per_product ? limits.max_video_bytes : undefined} label="Adicionar mídia original" onUploaded={registerProductMedia.bind(null, restaurantId, productId)} />}
     </Panel>
+    {canEdit && <Panel title="Comentários do produto">
+      {!comments?.length && <p className="text-sm">Nenhum comentário registrado.</p>}
+      {comments?.map(comment => <div key={comment.id} className="grid gap-2 border-b border-gray-200 pb-3 text-sm">
+        <div className="flex items-center justify-between gap-2"><strong>{comment.author_name}</strong><time dateTime={comment.created_at}>{new Date(comment.created_at).toLocaleDateString("pt-BR")}</time></div>
+        <p className="whitespace-pre-wrap break-words">{comment.body}</p>
+        <form action={moderateComment.bind(null, restaurantId, productId, comment.id)}><button type="submit" className="underline">Remover comentário</button></form>
+      </div>)}
+      <div className="flex gap-4 text-sm">
+        {commentOffset > 0 && <Link className="underline" href={`?comentarios=${commentOffset / 50}`}>Comentários anteriores</Link>}
+        {commentOffset + 50 < (commentCount ?? 0) && <Link className="underline" href={`?comentarios=${commentOffset / 50 + 2}`}>Mais comentários</Link>}
+      </div>
+    </Panel>}
     <Panel title="Preços e disponibilidade por cardápio e unidade">
       <p className="text-sm">Os preços sobrescritos são opcionais. Um campo vazio utiliza o preço herdado.</p>
       {!productMenus.length && <p>Vincule o produto a uma categoria para configurar os cardápios.</p>}

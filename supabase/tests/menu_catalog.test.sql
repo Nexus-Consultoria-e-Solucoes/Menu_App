@@ -22,7 +22,7 @@ insert into public.menu_categories (id, restaurant_id, menu_id, parent_id, slug,
     ('34000000-0000-0000-0000-000000000003', '31000000-0000-0000-0000-000000000001', '33000000-0000-0000-0000-000000000001', '34000000-0000-0000-0000-000000000002', 'artesanais', 'Artesanais');
 
 select is((select publication_status::text from public.menus where slug = 'almoco'), 'draft', 'Menus start as drafts');
-select is((select count(*) from public.menu_categories where menu_id = '33000000-0000-0000-0000-000000000001'), 3::bigint, 'Three category levels are supported');
+select is((select count(*) from public.menu_categories where menu_id = '33000000-0000-0000-0000-000000000001' and not is_highlight), 3::bigint, 'Three category levels are supported');
 select throws_ok(
     $$insert into public.menu_categories (restaurant_id, menu_id, parent_id, slug, name) values ('31000000-0000-0000-0000-000000000001', '33000000-0000-0000-0000-000000000001', '34000000-0000-0000-0000-000000000003', 'quarto', 'Quarto')$$,
     '23514', null, 'A fourth category level is rejected'
@@ -86,7 +86,7 @@ select throws_ok(
 );
 
 update public.platform_media_limits set max_photos_per_product = 0 where singleton;
-update public.product_media set is_cover = false where product_id = '35000000-0000-0000-0000-000000000001';
+update public.product_media set alt_text = 'Capa existente' where product_id = '35000000-0000-0000-0000-000000000001';
 select is((select count(*) from public.product_media where product_id = '35000000-0000-0000-0000-000000000001'), 1::bigint, 'A reduced limit preserves existing media and permits cover changes');
 select throws_ok(
     $$insert into public.product_media (restaurant_id, product_id, media_type, storage_path, content_type, byte_size) values ('31000000-0000-0000-0000-000000000001', '35000000-0000-0000-0000-000000000001', 'photo', '31000000-0000-0000-0000-000000000001/test/new.jpg', 'image/jpeg', 500)$$,

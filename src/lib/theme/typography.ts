@@ -1,6 +1,11 @@
 import type { CSSProperties } from "react";
 
 export const typographyPresets = {
+  "poppins-lexend": {
+    name: "Poppins + Lexend",
+    heading: 'Poppins, "Segoe UI", sans-serif',
+    body: '"Lexend Variable", "Segoe UI", system-ui, sans-serif',
+  },
   bairro: {
     name: "Guia de bairro",
     heading: 'Fraunces, Georgia, "Noto Serif", serif',
@@ -19,7 +24,7 @@ export const typographyPresets = {
 } as const;
 
 export type TypographyId = keyof typeof typographyPresets;
-export const defaultTypography: TypographyId = "bairro";
+export const defaultTypography: TypographyId = "poppins-lexend";
 
 export function typographyStyle(value: unknown) {
   const id = typeof value === "string" && Object.hasOwn(typographyPresets, value)

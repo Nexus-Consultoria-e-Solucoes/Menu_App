@@ -3,7 +3,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-export async function GET(_request: NextRequest, { params }: { params: Promise<{ kind: string; id: string }> }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ kind: string; id: string }> }) {
   const { kind, id } = await params;
   if (!uuidPattern.test(id)) return new Response(null, { status: 404 });
 
@@ -35,6 +35,22 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
 
   const { data, error } = await client.storage.from(bucket).createSignedUrl(path, 300);
   if (error || !data) return new Response(null, { status: 404 });
+
+  const signedUrl = new URL(data.signedUrl);
+  if (["localhost", "127.0.0.1", "[::1]"].includes(signedUrl.hostname)) {
+    try {
+      const range = request.headers.get("range");
+      const upstream = await fetch(signedUrl, { cache: "no-store", headers: range ? { Range: range } : undefined });
+      const headers = new Headers({ "Cache-Control": "no-store" });
+      for (const name of ["content-type", "content-length", "content-range", "accept-ranges", "etag", "last-modified"]) {
+        const value = upstream.headers.get(name);
+        if (value !== null) headers.set(name, value);
+      }
+      return new Response(upstream.body, { status: upstream.status, headers });
+    } catch {
+      return new Response(null, { status: 503 });
+    }
+  }
 
   const response = NextResponse.redirect(data.signedUrl, 302);
   response.headers.set("Cache-Control", "no-store");

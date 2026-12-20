@@ -49,6 +49,8 @@ export default async function RestaurantManagementPage({ params, searchParams }:
           <Field label="Cidade"><input name="city" required /></Field>
           <Field label="Estado"><input name="state" /></Field>
           <Field label="CEP"><input name="postal_code" /></Field>
+          <Field label="Latitude"><input name="latitude" inputMode="decimal" /></Field>
+          <Field label="Longitude"><input name="longitude" inputMode="decimal" /></Field>
           <Field label="Fuso horário (IANA)" hint="Exemplo: America/Sao_Paulo"><input name="time_zone" required /></Field>
           <Field label="Situação"><select name="status"><option value="inactive">Inativo</option><option value="active">Ativo</option></select></Field>
           <Field label="Contatos" hint="Um por linha, no formato nome: valor."><textarea name="contacts" rows={3} /></Field>

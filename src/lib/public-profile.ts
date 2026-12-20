@@ -17,6 +17,8 @@ export type PublicUnit = {
   city: string | null;
   state: string | null;
   postal_code: string | null;
+  latitude: number | null;
+  longitude: number | null;
   time_zone: string | null;
   contacts: Fields;
   hours: Hour[];
@@ -41,7 +43,7 @@ const profileFields = `
   cuisines:cuisine_types(name),
   units:restaurant_units(
     id, slug, name, address_line, address_complement, district, city, state,
-    postal_code, time_zone, contacts, hours:restaurant_unit_hours(day_of_week, opens_at, closes_at)
+    postal_code, latitude, longitude, time_zone, contacts, hours:restaurant_unit_hours(day_of_week, opens_at, closes_at)
   )
 `;
 

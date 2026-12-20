@@ -4,12 +4,16 @@ import { FormFeedback, type AdminSearch } from "@/components/admin/form-feedback
 import { WeekHours } from "@/components/admin/week-hours";
 import { categoryLabel } from "@/lib/admin/category-labels";
 import { getMenuEditor, getWorkspace } from "@/lib/admin/restaurant-data";
-import { addMenuHour, removeMenuHour, saveCategory, saveMenu } from "@/lib/admin/restaurant-actions";
+import { addMenuHour, removeMenuHour, saveCategory, saveHighlights, saveMenu } from "@/lib/admin/restaurant-actions";
 
 export default async function MenuEditorPage({ params, searchParams }: { params: Promise<{ restaurantId: string; menuId: string }>; searchParams: AdminSearch }) {
   const { restaurantId, menuId } = await params;
   const [{ actor }, editor, feedback] = await Promise.all([getWorkspace(restaurantId), getMenuEditor(restaurantId, menuId), searchParams]);
-  const { menu, hours, categories, categoryProducts, products } = editor;
+  const { menu, hours, categories: allCategories, categoryProducts, products, menuProducts } = editor;
+  const highlights = allCategories.find(category => category.is_highlight);
+  const categories = allCategories.filter(category => !category.is_highlight);
+  const highlighted = categoryProducts.filter(row => row.category_id === highlights?.id);
+  const options = products.filter(product => menuProducts.some(row => row.product_id === product.id));
   const canEdit = actor.manageSharedContent;
   const base = `/admin/${restaurantId}`;
   return <>
@@ -25,6 +29,22 @@ export default async function MenuEditorPage({ params, searchParams }: { params:
         </fieldset>
         {canEdit && <div><SubmitButton>Salvar cardápio</SubmitButton></div>}
       </form>
+    </Panel>
+    <Panel title="Destaques">
+      <p className="text-sm">Selecione os produtos e sua ordem de exibição. A publicação exige pelo menos um destaque publicado.</p>
+      {options.length === 0 ? <p>Associe produtos ao cardápio para configurar seus destaques.</p> :
+        <form action={saveHighlights.bind(null, restaurantId, menuId)} className="grid gap-3">
+          <fieldset disabled={!canEdit} className="grid gap-2">
+            {options.map((product, index) => {
+              const selected = highlighted.find(row => row.product_id === product.id);
+              return <div key={product.id} className="flex items-center justify-between gap-3 rounded-lg border border-gray-200 p-3">
+                <label className="flex items-center gap-2"><input type="checkbox" name="highlight" value={product.id} defaultChecked={Boolean(selected)} />{product.name}{product.publication_status === "draft" && " (Rascunho)"}</label>
+                <label className="flex items-center gap-2">Ordem <input className="w-20" name={`order_${product.id}`} type="number" min={0} required defaultValue={selected?.sort_order ?? highlighted.length + index} /></label>
+              </div>;
+            })}
+          </fieldset>
+          {canEdit && <div><SubmitButton>Salvar destaques</SubmitButton></div>}
+        </form>}
     </Panel>
     <Panel title="Horários do cardápio">
       {!hours.length && <p className="text-sm">Disponível em todos os horários.</p>}

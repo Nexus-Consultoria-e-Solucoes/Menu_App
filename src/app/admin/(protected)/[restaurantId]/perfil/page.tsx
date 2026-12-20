@@ -39,7 +39,6 @@ export default async function ProfileSettingsPage({ params, searchParams }: { pa
               </label>
             ))}
           </div>
-          <Field label="Modelo de cardápio"><select name="layout" defaultValue={theme.layout ?? "list"}><option value="list">Lista ilustrada</option><option value="gallery">Galeria</option><option value="text">Carta textual</option></select></Field>
           <Field label="Combinação tipográfica"><select name="typography" defaultValue={theme.typography ?? defaultTypography}>{Object.entries(typographyPresets).map(([key, preset]) => <option key={key} value={key}>{preset.name}</option>)}</select></Field>
           {canEdit && <div><SubmitButton>Salvar alterações</SubmitButton></div>}
         </fieldset>

@@ -5,7 +5,7 @@ import { siteOrigin } from "@/lib/auth/paths";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ensureDatabase, submitChange } from "./feedback";
-import { formInteger, formPairs, formRequired, formSlug, formStatus, formValue } from "./forms";
+import { formCoordinates, formInteger, formPairs, formRequired, formSlug, formStatus, formValue } from "./forms";
 
 export async function createRestaurant(data: FormData) {
   await requireSuperAdmin();
@@ -40,6 +40,7 @@ export async function createRestaurantUnit(restaurantId: string, data: FormData)
       address_line: formRequired(data, "address_line"), city: formRequired(data, "city"),
       state: formValue(data, "state") || null, postal_code: formValue(data, "postal_code") || null,
       status: formStatus(data), time_zone: timeZone, contacts: formPairs(data, "contacts"),
+      ...formCoordinates(data),
     }));
   }, "Unidade cadastrada.");
 }

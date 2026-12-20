@@ -49,6 +49,18 @@ export function formInteger(data: FormData, name: string, minimum = 0) {
   return value;
 }
 
+export function formCoordinates(data: FormData) {
+  const rawLatitude = formValue(data, "latitude").replace(",", ".");
+  const rawLongitude = formValue(data, "longitude").replace(",", ".");
+  if (!rawLatitude && !rawLongitude) return { latitude: null, longitude: null };
+  const latitude = Number(rawLatitude);
+  const longitude = Number(rawLongitude);
+  if (!rawLatitude || !rawLongitude || !Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
+    throw new Error("Informe latitude e longitude válidas, ou deixe ambos os campos vazios.");
+  }
+  return { latitude, longitude };
+}
+
 export function formPrice(data: FormData, name: string) {
   const normalized = formRequired(data, name).replace(",", ".");
   if (!/^\d+(?:\.\d{1,2})?$/.test(normalized)) throw new Error("Informe um valor monetário válido.");

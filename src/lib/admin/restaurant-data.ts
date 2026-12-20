@@ -48,11 +48,12 @@ export async function getMenuEditor(restaurantId: string, menuId: string) {
   if (!menu) notFound();
 
   const client = await createSupabaseServerClient();
-  const [hours, categoryProducts] = await Promise.all([
+  const [hours, categoryProducts, menuProducts] = await Promise.all([
     client.from("menu_hours").select("*").eq("menu_id", menuId).eq("restaurant_id", restaurantId).order("day_of_week").order("opens_at"),
-    client.from("menu_category_products").select("category_id,product_id").eq("menu_id", menuId).eq("restaurant_id", restaurantId),
+    client.from("menu_category_products").select("category_id,product_id,sort_order").eq("menu_id", menuId).eq("restaurant_id", restaurantId).order("sort_order"),
+    client.from("menu_products").select("product_id").eq("menu_id", menuId).eq("restaurant_id", restaurantId).order("sort_order"),
   ]);
-  return { ...catalog, menu, hours: dataOrThrow(hours), categoryProducts: dataOrThrow(categoryProducts), categories: catalog.categories.filter((category) => category.menu_id === menuId) };
+  return { ...catalog, menu, hours: dataOrThrow(hours), categoryProducts: dataOrThrow(categoryProducts), menuProducts: dataOrThrow(menuProducts), categories: catalog.categories.filter((category) => category.menu_id === menuId) };
 }
 
 export async function getProductEditor(restaurantId: string, productId: string) {

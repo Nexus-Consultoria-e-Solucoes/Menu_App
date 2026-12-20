@@ -9,7 +9,7 @@ export function AnalyticsReport({ report }: { report: Report }) {
   const summaries = metrics.filter((row) => ["access", "category_view", "product_view"].includes(row.dimension));
   const dimensions = [
     ["day", "Acessos por dia (UTC)"], ["device", "Dispositivos"], ["referrer", "Origens do tráfego"],
-    ["unit", "Acessos por unidade e marca"], ["category", "Visualizações de categorias"], ["product", "Visualizações de produtos"],
+    ["unit", "Acessos por unidade e marca"], ["category", "Visualizações de categorias"], ["product", "Visualizações de produtos"], ["product_duration", "Tempo médio por produto"],
   ];
 
   return <>
@@ -25,7 +25,7 @@ export function AnalyticsReport({ report }: { report: Report }) {
         const rows = metrics.filter((row) => row.dimension === dimension).sort((a, b) => dimension === "day" ? a.label.localeCompare(b.label) : b.total - a.total);
         return <Panel key={dimension} title={title}>
           {rows.length ? <table className="w-full text-sm"><thead><tr className="border-b border-gray-200 text-left"><th scope="col" className="py-2">{dimension === "day" ? "Data" : "Origem / conteúdo"}</th><th scope="col" className="text-right">Total</th></tr></thead><tbody>
-            {rows.map((row, index) => <tr key={`${row.label}-${index}`} className="border-b border-gray-200"><td className="py-2">{dimension === "device" ? deviceLabels[row.label] ?? row.label : dimension === "day" ? row.label.split("-").reverse().join("/") : row.label}</td><td className="text-right tabular-nums">{number.format(row.total)}</td></tr>)}
+            {rows.map((row, index) => <tr key={`${row.label}-${index}`} className="border-b border-gray-200"><td className="py-2">{dimension === "device" ? deviceLabels[row.label] ?? row.label : dimension === "day" ? row.label.split("-").reverse().join("/") : row.label}</td><td className="text-right tabular-nums">{dimension === "product_duration" ? `${number.format(Math.round(row.total / 1000))} s` : number.format(row.total)}</td></tr>)}
           </tbody></table> : <p className="text-sm text-gray-600">Sem registros no período.</p>}
         </Panel>;
       })}</div>

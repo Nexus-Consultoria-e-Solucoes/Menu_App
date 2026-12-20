@@ -1,4 +1,5 @@
-import { NextResponse, type NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
+import { redirect } from "next/navigation";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { safeReturnPath } from "@/lib/auth/paths";
@@ -13,8 +14,8 @@ export async function GET(request: NextRequest) {
   if (tokenHash && type && supportedTypes.has(type)) {
     const supabase = await createSupabaseServerClient();
     const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
-    if (!error) return NextResponse.redirect(new URL(next, request.url));
+    if (!error) redirect(next);
   }
 
-  return NextResponse.redirect(new URL("/login?erro=link-invalido", request.url));
+  redirect("/login?erro=link-invalido");
 }

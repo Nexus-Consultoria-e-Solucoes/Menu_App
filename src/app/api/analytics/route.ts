@@ -39,12 +39,19 @@ export async function POST(request: NextRequest) {
   if (dimensions.some((value) => value !== undefined && !validId(value))) return new Response(null, { status: 400 });
 
   const client = createSupabaseAdminClient();
-  const { data, error } = await client.rpc("record_analytics_page", {
+  const args = {
     event_id: payload.id, target_restaurant: payload.restaurantId,
     target_unit: payload.unitId ?? null, target_menu: payload.menuId ?? null,
     target_category: payload.categoryId ?? null, target_product: payload.productId ?? null,
     visitor_device: deviceType(agent), source_host: referrerHost(payload.referrer),
-  });
+  };
+  const duration = payload.durationMs;
+  if (duration !== undefined && (typeof duration !== "number" || !Number.isSafeInteger(duration) || duration < 0)) return new Response(null, { status: 400 });
+  const { data, error } = payload.direct === true
+    ? await client.rpc("record_product_page_focus", { ...args, focus_duration_ms: duration ?? null })
+    : payload.feed === true
+    ? await client.rpc("record_feed_event", { ...args, focus_duration_ms: duration ?? null })
+    : await client.rpc("record_analytics_page", args);
   if (error) return new Response(null, { status: 503 });
   return new Response(null, { status: data ? 204 : 400 });
 }

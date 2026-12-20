@@ -1,5 +1,4 @@
 import { ProductDetail } from "@/components/public/menu";
-import { PageAnalytics } from "@/components/public/page-analytics";
 import { readProduct, menuMetadata, type MenuParams } from "@/lib/menu/pages";
 
 export const dynamic = "force-dynamic";
@@ -19,5 +18,5 @@ export async function generateMetadata({ params }: Props) {
 
 export default async function Page({ params }: Props) {
   const data = await load(params);
-  return <><PageAnalytics restaurantId={data.context.profile.brand.id} unitId={data.context.profile.unit?.id} menuId={data.context.menu.id} productId={data.product.id} /><ProductDetail {...data} /></>;
+  return <ProductDetail {...data} />;
 }

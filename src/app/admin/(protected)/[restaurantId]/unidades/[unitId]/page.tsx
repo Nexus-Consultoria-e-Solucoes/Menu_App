@@ -15,6 +15,7 @@ export default async function UnitEditorPage({ params, searchParams }: { params:
         <Field label="Endereço"><input name="address_line" required defaultValue={unit.address_line ?? ""} /></Field><Field label="Complemento"><input name="address_complement" defaultValue={unit.address_complement ?? ""} /></Field>
         <Field label="Bairro"><input name="district" defaultValue={unit.district ?? ""} /></Field><Field label="Cidade"><input name="city" required defaultValue={unit.city ?? ""} /></Field>
         <Field label="Estado"><input name="state" defaultValue={unit.state ?? ""} /></Field><Field label="CEP"><input name="postal_code" defaultValue={unit.postal_code ?? ""} /></Field>
+        <Field label="Latitude"><input name="latitude" inputMode="decimal" defaultValue={unit.latitude ?? ""} /></Field><Field label="Longitude"><input name="longitude" inputMode="decimal" defaultValue={unit.longitude ?? ""} /></Field>
         <Field label="Fuso horário (IANA)"><input name="time_zone" required defaultValue={unit.time_zone ?? ""} placeholder="America/Sao_Paulo" /></Field>
         <Field label="Contatos" hint="Nome: valor, um por linha"><textarea name="contacts" rows={3} defaultValue={formatPairs(unit.contacts)} /></Field>
         <div><SubmitButton>Salvar dados</SubmitButton></div>

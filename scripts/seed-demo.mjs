@@ -24,19 +24,19 @@ async function upload(bucket, path, bytes, contentType) {
 const restaurants = [
   {
     number: 100, slug: "demo-cantina", name: "Cantina da Praça · Demo", cuisine: "Italiana", cuisineSlug: "italiana",
-    palette: "casa-italiana", layout: "list", menu: "Pizzas", category: "Clássicas", product: "Pizza Margherita",
+    palette: "casa-italiana", menu: "Pizzas", category: "Clássicas", product: "Pizza Margherita",
     productSlug: "pizza-margherita", description: "Tomate, mozzarella e manjericão fresco.", image: "pizza.png", price: 4590,
     unitNames: ["Centro", "Jardins"], city: "São Paulo", state: "SP",
   },
   {
     number: 200, slug: "demo-cozinha", name: "Cozinha do Quintal · Demo", cuisine: "Brasileira", cuisineSlug: "brasileira",
-    palette: "guia-de-bairro", layout: "gallery", menu: "Almoço", category: "Pratos da casa", product: "Prato brasileiro",
+    palette: "guia-de-bairro", menu: "Almoço", category: "Pratos da casa", product: "Prato brasileiro",
     productSlug: "prato-brasileiro", description: "Arroz, feijão, frango grelhado e acompanhamentos.", image: "prato-brasileiro.png", price: 3290,
     unitNames: ["Centro"], city: "Belo Horizonte", state: "MG",
   },
   {
     number: 300, slug: "demo-cafe", name: "Café do Atelier · Demo", cuisine: "Cafeteria", cuisineSlug: "cafeteria",
-    palette: "cafe-antigo", layout: "text", menu: "Café e doces", category: "Combinados", product: "Café com bolo",
+    palette: "cafe-antigo", menu: "Café e doces", category: "Combinados", product: "Café com bolo",
     productSlug: "cafe-com-bolo", description: "Café passado na hora e uma fatia de bolo da casa.", image: "cafe-bolo.png", price: null,
     unitNames: ["Centro"], city: "Curitiba", state: "PR",
   },
@@ -58,7 +58,7 @@ for (const item of restaurants) {
   await upsert("restaurants", {
     id: brand, slug: item.slug, name: item.name, status: "active",
     description: "Estabelecimento fictício para demonstração do Menu App, disponível somente no ambiente local.",
-    cover_path: originalPath, theme: { palette: item.palette, layout: item.layout },
+    cover_path: originalPath, theme: { palette: item.palette },
   });
   await upsert("restaurant_cuisines", { restaurant_id: brand, cuisine_type_id: cuisine }, "restaurant_id,cuisine_type_id");
   await upload("restaurant-assets", originalPath, original, "image/png");
@@ -66,7 +66,7 @@ for (const item of restaurants) {
 
   await upsert("menus", {
     id: menu, restaurant_id: brand, slug: "cardapio", name: item.menu,
-    publication_status: "published", description: "Cardápio de demonstração.",
+    publication_status: "draft", description: "Cardápio de demonstração.",
   });
 
   for (const [index, name] of item.unitNames.entries()) {
@@ -79,7 +79,9 @@ for (const item of restaurants) {
   }
 
   await upsert("menu_categories", { id: rootCategory, restaurant_id: brand, menu_id: menu, slug: "especialidades", name: "Especialidades" });
-  await upsert("menu_categories", { id: category, restaurant_id: brand, menu_id: menu, parent_id: rootCategory, slug: "destaques", name: item.category });
+  const { data: previousCategory, error: previousError } = await db.from("menu_categories").select("slug").eq("id", category).maybeSingle();
+  if (previousError) throw new Error(previousError.message);
+  await upsert("menu_categories", { id: category, restaurant_id: brand, menu_id: menu, parent_id: rootCategory, slug: previousCategory?.slug ?? "itens", name: item.category });
 
   await upsert("products", {
     id: product, restaurant_id: brand, slug: item.productSlug, name: item.product,
@@ -112,6 +114,10 @@ for (const item of restaurants) {
 
   const { error } = await db.from("products").update({ publication_status: "published" }).eq("id", product);
   if (error) throw new Error(`Publicação: ${error.message}`);
+  const { data: highlights, error: highlightError } = await db.from("menu_categories").select("id").eq("menu_id", menu).eq("is_highlight", true).single();
+  if (highlightError) throw new Error(highlightError.message);
+  await upsert("menu_category_products", { restaurant_id: brand, menu_id: menu, category_id: highlights.id, product_id: product }, "category_id,product_id");
+  await upsert("menus", { id: menu, restaurant_id: brand, slug: "cardapio", name: item.menu, publication_status: "published", description: "Cardápio de demonstração." });
 }
 
 const credentialsFile = new URL("../.env.demo.local", import.meta.url);

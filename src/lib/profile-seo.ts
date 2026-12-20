@@ -52,6 +52,9 @@ export function profileSchema(profile: PublicProfile) {
       addressRegion: unit.state || undefined,
       postalCode: unit.postal_code || undefined,
     } : undefined,
+    geo: unit && unit.latitude != null && unit.longitude != null ? {
+      "@type": "GeoCoordinates", latitude: unit.latitude, longitude: unit.longitude,
+    } : undefined,
     openingHoursSpecification: unit?.hours.length ? unit.hours.map(hour => ({
       "@type": "OpeningHoursSpecification",
       dayOfWeek: `https://schema.org/${weekdays[hour.day_of_week]}`,

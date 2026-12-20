@@ -9,7 +9,7 @@ import { publicUrl } from "@/lib/profile-seo";
 import { market } from "@/lib/localization/pt-BR";
 
 export type MenuParams = { brandSlug: string; unitSlug: string; menuSlug: string };
-export type Search = { q?: string | string[]; alimentar?: string | string[] };
+export type Search = { q?: string | string[]; alimentar?: string | string[]; todos?: string | string[] };
 
 function menuPath(brand: string, unit: string, menu: string) {
   return `/${brand}/unidades/${unit}/cardapios/${menu}`;

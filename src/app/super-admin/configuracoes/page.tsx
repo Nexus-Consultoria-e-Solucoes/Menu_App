@@ -13,7 +13,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Adm
         <form action={updateMediaLimits} className="grid gap-4 sm:grid-cols-2">
           <Field label="Quantidade máxima de fotos"><input name="max_photos_per_product" type="number" min={0} required defaultValue={limits.max_photos_per_product} /></Field>
           <Field label="Tamanho máximo por foto (MB)"><input name="max_photo_mb" min={1} type="number" required defaultValue={limits.max_photo_bytes / 1_000_000} /></Field>
-          <Field label="Quantidade máxima de vídeos"><input name="max_videos_per_product" type="number" min={0} max={1} required defaultValue={limits.max_videos_per_product} /></Field>
+          <Field label="Quantidade máxima de vídeos"><input name="max_videos_per_product" type="number" min={0} max={3} required defaultValue={limits.max_videos_per_product} /></Field>
           <Field label="Tamanho máximo por vídeo (MB)"><input name="max_video_mb" type="number" min={1} required defaultValue={limits.max_video_bytes / 1_000_000} /></Field>
           <div><SubmitButton>Salvar limites</SubmitButton></div>
         </form>

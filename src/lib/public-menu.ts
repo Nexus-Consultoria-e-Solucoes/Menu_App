@@ -22,6 +22,7 @@ export type PublicCategory = {
   parent_id: string | null;
   name: string;
   sort_order: number;
+  is_highlight: boolean;
   href: string;
 };
 
@@ -33,6 +34,9 @@ export type PublicProduct = {
   description: string;
   href: string;
   categoryIds: string[];
+  categoryOrder: Record<string, number>;
+  likes: number;
+  comments: number;
   dietary: { name: string; slug: string }[];
   media: PublicMedia[];
   price: number | null;
@@ -119,7 +123,7 @@ export async function getMenuCatalog({ profile, menu }: MenuContext) {
 
   const [categoryRows, productRows, categoryLinks, availabilityRows] = await Promise.all([
     readAll<Omit<PublicCategory, "href">>((from, to) => client.from("menu_categories")
-      .select("id,slug,parent_id,name,sort_order")
+      .select("id,slug,parent_id,name,sort_order,is_highlight")
       .eq("restaurant_id", brand.id).eq("menu_id", menu.id)
       .order("sort_order").order("id").range(from, to)),
     readAll<{ product: ProductRow; sort_order: number }>((from, to) => client.from("menu_products")
@@ -134,8 +138,8 @@ export async function getMenuCatalog({ profile, menu }: MenuContext) {
       .eq("product.dietary.tag.active", true)
       .order("sort_order").order("product_id").range(from, to)
       .overrideTypes<{ product: ProductRow; sort_order: number }[], { merge: false }>()),
-    readAll<{ category_id: string; product_id: string }>((from, to) => client.from("menu_category_products")
-      .select("category_id,product_id")
+    readAll<{ category_id: string; product_id: string; sort_order: number }>((from, to) => client.from("menu_category_products")
+      .select("category_id,product_id,sort_order")
       .eq("restaurant_id", brand.id).eq("menu_id", menu.id)
       .order("category_id").order("product_id").range(from, to)),
     readAll<{ product_id: string; availability: PublicProduct["availability"] }>((from, to) => client.from("unit_menu_product_availability")
@@ -161,11 +165,24 @@ export async function getMenuCatalog({ profile, menu }: MenuContext) {
     href: `${menu.href}/categorias/${category.slug}`,
   }));
   const categoriesByProduct = new Map<string, string[]>();
+  const categoryOrders = new Map<string, Record<string, number>>();
   const availabilityByProduct = new Map(availabilityRows.map((row) => [row.product_id, row.availability]));
   for (const link of categoryLinks) {
     const list = categoriesByProduct.get(link.product_id) ?? [];
     list.push(link.category_id);
     categoriesByProduct.set(link.product_id, list);
+    const order = categoryOrders.get(link.product_id) ?? {};
+    order[link.category_id] = link.sort_order;
+    categoryOrders.set(link.product_id, order);
+  }
+
+  const totals = new Map<string, { likes: number; comments: number }>();
+  for (let offset = 0; offset < productRows.length; offset += 100) {
+    const { data, error } = await client.rpc("product_engagement_totals", {
+      target_brand: brand.id, target_products: productRows.slice(offset, offset + 100).map(row => row.product.id),
+    });
+    if (error) throw new Error(error.message);
+    for (const row of data ?? []) totals.set(row.product_id, { likes: Number(row.likes), comments: Number(row.comments) });
   }
 
   const products = productRows.flatMap(({ product }): PublicProduct[] => {
@@ -180,8 +197,11 @@ export async function getMenuCatalog({ profile, menu }: MenuContext) {
       description: product.description,
       href: `${menu.href}/produtos/${product.slug}`,
       categoryIds,
+      categoryOrder: categoryOrders.get(product.id) ?? {},
+      likes: totals.get(product.id)?.likes ?? 0,
+      comments: totals.get(product.id)?.comments ?? 0,
       dietary: product.dietary.map((item) => item.tag),
-      media: [...product.media].sort((a, b) => Number(b.is_cover) - Number(a.is_cover) || a.sort_order - b.sort_order).map((media) => ({
+      media: [...product.media].sort((a, b) => Number(b.is_cover) - Number(a.is_cover) || Number(b.media_type === "video") - Number(a.media_type === "video") || a.sort_order - b.sort_order || a.id.localeCompare(b.id)).map((media) => ({
         id: media.id,
         type: media.media_type,
         url: `/media/product/${media.id}`,
