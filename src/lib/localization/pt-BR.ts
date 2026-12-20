@@ -1,0 +1,58 @@
+export const market = {
+  locale: "pt-BR",
+  openGraphLocale: "pt_BR",
+  currency: "BRL",
+} as const;
+
+export const weekdays = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
+
+export const publicCopy = {
+  account: "Minha conta",
+  navigation: "Caminho de navegação",
+  search: "Buscar",
+  clearFilters: "Limpar filtros",
+  directory: {
+    restaurant: "Restaurante",
+    searchName: "Busque pelo nome",
+    city: "Cidade",
+    allCities: "Todas as cidades",
+    cuisine: "Tipo de cozinha",
+    allCuisines: "Todas as cozinhas",
+    results: "Resultados da busca",
+    restaurants: "Restaurantes",
+    loadError: "Não foi possível carregar os restaurantes",
+    tryAgain: "Tente novamente em alguns instantes.",
+    noResults: "Nenhum restaurante encontrado",
+    changeFilters: "Experimente outro nome, cidade ou tipo de cozinha.",
+    empty: "Ainda não há restaurantes por aqui",
+    emptyDescription: "Assim que uma unidade estiver disponível, ela aparecerá nesta lista.",
+  },
+  profile: {
+    hours: "Horários de funcionamento",
+    allDay: "24 horas",
+    menus: "Cardápios",
+    noMenus: "Nenhum cardápio disponível neste horário.",
+    units: "Unidades",
+    otherUnits: "Outras unidades",
+    noUnits: "Nenhuma unidade disponível no momento.",
+    discoverBrand: "Conhecer a marca",
+    unitContacts: "Contatos da unidade",
+    brandContacts: "Contatos da marca",
+    socialLinks: "Redes sociais",
+  },
+  menu: {
+    switchMenu: "Trocar cardápio",
+    outsideHours: "Este cardápio está fora do horário de atendimento.",
+    unavailable: "Temporariamente indisponível",
+    search: "Buscar no cardápio",
+    searchPlaceholder: "Nome ou descrição",
+    dietary: "Características alimentares",
+    allDietary: "Todas",
+    categories: "Categorias",
+    allProducts: "Todos os itens",
+    noResults: "Nenhum item corresponde à busca.",
+    empty: "Nenhum item disponível nesta seleção.",
+    variants: "Variações",
+    back: "Voltar ao cardápio",
+  },
+};

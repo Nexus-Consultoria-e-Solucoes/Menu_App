@@ -1,0 +1,220 @@
+@import "tailwindcss";
+
+.directory {
+  min-height: 100svh;
+  background: var(--dominant);
+  color: var(--ink);
+  font: 1rem/1.5 "Source Sans 3", "Segoe UI", sans-serif;
+  --line: color-mix(in srgb, var(--secondary) 24%, transparent);
+  --title: Fraunces, Georgia, serif;
+}
+
+.directory-wrap {
+  width: min(90%, 68rem);
+  margin-inline: auto;
+}
+
+.directory :focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px white;
+}
+
+.directory svg { flex: none; }
+.directory header {
+  background-color: var(--secondary);
+  color: var(--dominant);
+  padding: 1.5rem 0 5rem;
+}
+
+.directory-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  font: bold 1.6rem var(--title);
+  letter-spacing: -.05em;
+}
+
+.directory-logo svg { width: 2.3rem; height: 2.3rem; }
+.directory-lead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .75rem 0 1rem;
+}
+
+.directory h1 {
+  font: 500 clamp(3.2rem, 6.7vw, 5.8rem)/.98 var(--title);
+  letter-spacing: -.055em;
+}
+
+.directory .neighborhood { width: 42%; }
+.directory-search {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.35fr 1fr 1fr auto;
+  align-items: center;
+  gap: 1.5rem;
+  background: white;
+  padding: 1.35rem 1.5rem;
+  border-radius: 1rem;
+  margin-top: -3.5rem;
+  box-shadow: 0 6px 20px #242b2412;
+}
+
+.directory-search label { min-width: 0; }
+.directory-search label + label {
+  border-left: 1px solid var(--line);
+  padding-left: 1.5rem;
+}
+
+.directory-search label > span:first-child {
+  font-size: .875rem;
+  font-weight: 700;
+  color: var(--secondary);
+}
+
+.directory-search label > span:last-child {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+
+.directory-search :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  height: 2.75rem;
+  text-overflow: ellipsis;
+}
+
+.directory-search input::placeholder { color: #606660; }
+.directory-search select {
+  appearance: none;
+  padding-right: 1.5rem;
+  cursor: pointer;
+}
+
+.directory-search select + svg {
+  position: absolute;
+  right: 0;
+  pointer-events: none;
+}
+
+.directory-search button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  border-radius: .7rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  cursor: pointer;
+  font-weight: 700;
+  padding: 1rem 1.6rem;
+}
+
+.directory-search button:hover { background: var(--ink); }
+.directory-results {
+  padding: 3rem 0;
+  overflow-wrap: anywhere;
+}
+
+.directory-results > div:first-child {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 1rem;
+}
+
+.directory-results > div:first-child a {
+  padding-block: .65rem;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+  color: var(--secondary);
+}
+
+.directory h2 {
+  font: 500 clamp(2rem, 4vw, 2.7rem)/1.1 var(--title);
+  letter-spacing: -.045em;
+}
+
+.directory h3 {
+  font: 600 1.4rem/1.25 var(--title);
+  letter-spacing: -.025em;
+  margin-bottom: .4rem;
+}
+
+.directory-results p { color: var(--secondary); }
+.directory-unit {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 1.25rem;
+  align-items: center;
+  padding: 1.5rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.directory-unit span, .directory-empty > svg {
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 50%;
+  font: italic 2.4rem var(--title);
+  background: var(--secondary);
+  color: var(--dominant);
+}
+
+.directory-unit p:first-child { font-size: .9rem; margin-bottom: .25rem; }
+.directory-unit > svg { color: var(--accent); }
+.directory-unit:hover h3 { text-decoration: underline; }
+.directory-empty {
+  max-width: 26rem;
+  margin: 3.5rem auto;
+  text-align: center;
+}
+
+.directory-empty > svg {
+  margin: 0 auto 1rem;
+  padding: 1rem;
+  stroke-width: 1.3;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent);
+}
+
+@media (max-width: 58rem) {
+  .directory-search {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .8rem;
+    padding: 1rem;
+  }
+  .directory-search label:first-child, .directory-search button { grid-column: 1 / -1; }
+  .directory-search label:first-child { border-bottom: 1px solid var(--line); }
+  .directory-search label:nth-child(2) { border: none; padding-left: 0; }
+  .directory-search label:nth-child(3) { padding-left: .8rem; }
+  .directory-search button { padding: .8rem; }
+  .directory-lead { padding-top: 1.5rem; }
+  .directory-results { padding-top: 2rem; }
+  .directory-unit { gap: .75rem; }
+  .directory-unit span { width: 3rem; height: 3rem; font-size: 1.7rem; }
+}
+
+@media (max-width: 36rem) {
+  .directory header { padding: 1rem 0 4rem; }
+  .directory h1 { font-size: clamp(1.75rem, 8.6vw, 3rem); }
+  .directory-lead { gap: .35rem; align-items: end; padding-block: 1.25rem; }
+  .directory .neighborhood { width: 40%; }
+  .directory-logo { font-size: 1.25rem; }
+  .directory-logo svg { width: 1.8rem; height: 1.8rem; }
+  .directory-empty { margin-block: 2rem; }
+  .directory h3 { font-size: 1.25rem; }
+}
+
+@media (max-width: 24rem) {
+  .directory-search { grid-template-columns: minmax(0, 1fr); }
+  .directory-search label:nth-child(3) {
+    padding: .6rem 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+}
