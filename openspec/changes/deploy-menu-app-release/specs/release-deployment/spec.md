@@ -6,7 +6,7 @@ Publicar e validar a Release 1.0 em ambiente hospedado mediante as autorizaçõe
 
 ### Requirement: Versionamento e implantação do banco
 
-O sistema SHALL utilizar o repositório privado `menu-app` no GitHub e a integração nativa do Supabase com a branch `master` para implantar as migrações versionadas.
+O sistema SHALL utilizar o repositório privado `Nexus-Consultoria-e-Solucoes/Menu_App` no GitHub e a integração nativa do Supabase com a branch `master` para implantar as migrações versionadas.
 
 #### Scenario: Primeira implantação autorizada
 - **WHEN** o usuário autoriza a criação e integração dos serviços hospedados

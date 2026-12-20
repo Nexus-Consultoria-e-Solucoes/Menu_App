@@ -4,7 +4,7 @@ Publicar a primeira release do Menu App após a conclusão e o versionamento da 
 
 ## What Changes
 
-- Criar o repositório privado `menu-app` no GitHub e manter `master` como branch principal.
+- Utilizar o repositório `Nexus-Consultoria-e-Solucoes/Menu_App`, criado pelo usuário no GitHub, mantendo a visibilidade privada prevista e `master` como branch principal.
 - Configurar o projeto Supabase hospedado e a integração nativa com o GitHub para aplicar as migrações versionadas.
 - Criar o projeto Vercel e configurar ambiente, domínio, e-mail de autenticação, observabilidade e acompanhamento de custos conforme as decisões confirmadas na implantação.
 - Verificar o funcionamento e a disponibilidade do aplicativo em ambiente implantado antes de autorizar o lançamento público.

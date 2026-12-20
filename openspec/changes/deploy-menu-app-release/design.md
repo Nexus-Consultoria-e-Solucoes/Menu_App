@@ -12,7 +12,7 @@ A implementação da primeira release do cardápio foi desenvolvida localmente. 
 
 ## Decisions
 
-- Repositório privado `menu-app` na conta do usuário, usando `master`.
+- Repositório `Nexus-Consultoria-e-Solucoes/Menu_App`, criado pelo usuário e confirmado nesta etapa, usando `master`. URL remota `https://github.com/Nexus-Consultoria-e-Solucoes/Menu_App.git`. A visibilidade privada permanece prevista e deve ser verificada no GitHub.
 - Projeto Supabase `menu-app` na região São Paulo (`sa-east-1`), considerando o plano Free se houver cota disponível sem custo adicional, conforme o planejamento original.
 - O Supabase aplica migrações versionadas na branch principal através da integração com o GitHub. Os dados fictícios e credenciais demonstrativas ficam exclusivamente no desenvolvimento local.
 - A aplicação Next.js será hospedada na Vercel. O domínio, o plano aplicável ao uso comercial, o e-mail de autenticação, a observabilidade e os custos serão definidos e autorizados antes das respectivas configurações.
