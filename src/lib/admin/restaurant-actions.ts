@@ -207,19 +207,22 @@ export async function saveVariant(restaurantId: string, productId: string, varia
   });
 }
 
-export async function addProductCategory(restaurantId: string, productId: string, data: FormData) {
+export async function addProductCategory(restaurantId: string, menuId: string, categoryId: string, data: FormData) {
   await requireRestaurantScope(restaurantId, { shared: true });
   const client = await createSupabaseServerClient();
-  await submitChange(`${workspace(restaurantId)}/produtos/${productId}`, async () => {
-    ensureDatabase(await client.rpc("assign_product_category", { target_product: productId, target_category: formRequired(data, "category_id") }));
+  await submitChange(`${workspace(restaurantId)}/cardapios/${menuId}`, async () => {
+    const category = await client.from("menu_categories").select("id").eq("restaurant_id", restaurantId).eq("menu_id", menuId).eq("id", categoryId).eq("is_highlight", false).single();
+    ensureDatabase(category);
+    if (!category.data) throw new Error("Categoria inválida para este cardápio.");
+    ensureDatabase(await client.rpc("assign_product_category", { target_product: formRequired(data, "product_id"), target_category: categoryId }));
   });
 }
 
-export async function removeProductCategory(restaurantId: string, productId: string, categoryId: string) {
+export async function removeProductCategory(restaurantId: string, menuId: string, categoryId: string, productId: string) {
   await requireRestaurantScope(restaurantId, { shared: true });
   const client = await createSupabaseServerClient();
-  await submitChange(`${workspace(restaurantId)}/produtos/${productId}`, async () => {
-    ensureDatabase(await client.from("menu_category_products").delete().eq("product_id", productId).eq("category_id", categoryId).eq("restaurant_id", restaurantId));
+  await submitChange(`${workspace(restaurantId)}/cardapios/${menuId}`, async () => {
+    ensureDatabase(await client.from("menu_category_products").delete().eq("product_id", productId).eq("category_id", categoryId).eq("restaurant_id", restaurantId).eq("menu_id", menuId));
   });
 }
 
@@ -232,13 +235,10 @@ export async function saveProductDietary(restaurantId: string, productId: string
   });
 }
 
-export async function saveContextPrice(restaurantId: string, productId: string, data: FormData) {
-  const unitId = formValue(data, "unit_id") || null;
+export async function saveContextPrice(restaurantId: string, menuId: string, productId: string, unitId: string | null, variantId: string | null, data: FormData) {
   await requireRestaurantScope(restaurantId, unitId ? { unitId } : { shared: true });
   const client = await createSupabaseServerClient();
-  await submitChange(`${workspace(restaurantId)}/produtos/${productId}`, async () => {
-    const menuId = formRequired(data, "menu_id");
-    const variantId = formValue(data, "variant_id") || null;
+  await submitChange(`${workspace(restaurantId)}/cardapios/${menuId}`, async () => {
     if (!formValue(data, "price")) {
       let query = client.from("product_prices").delete().eq("restaurant_id", restaurantId).eq("product_id", productId).eq("menu_id", menuId);
       query = unitId ? query.eq("unit_id", unitId) : query.is("unit_id", null);
@@ -250,13 +250,12 @@ export async function saveContextPrice(restaurantId: string, productId: string, 
   });
 }
 
-export async function setProductAvailability(restaurantId: string, productId: string, data: FormData) {
-  const unitId = formRequired(data, "unit_id");
+export async function setProductAvailability(restaurantId: string, menuId: string, productId: string, unitId: string, data: FormData) {
   await requireRestaurantScope(restaurantId, { unitId });
   const client = await createSupabaseServerClient();
-  await submitChange(`${workspace(restaurantId)}/produtos/${productId}`, async () => {
+  await submitChange(`${workspace(restaurantId)}/cardapios/${menuId}`, async () => {
     const availability = formRequired(data, "availability");
     if (!["available", "unavailable_hidden", "unavailable_visible"].includes(availability)) throw new Error("Disponibilidade inválida.");
-    ensureDatabase(await client.from("unit_menu_product_availability").upsert({ restaurant_id: restaurantId, product_id: productId, unit_id: unitId, menu_id: formRequired(data, "menu_id"), availability }, { onConflict: "unit_id,menu_id,product_id" }));
+    ensureDatabase(await client.from("unit_menu_product_availability").upsert({ restaurant_id: restaurantId, product_id: productId, unit_id: unitId, menu_id: menuId, availability }, { onConflict: "unit_id,menu_id,product_id" }));
   });
 }

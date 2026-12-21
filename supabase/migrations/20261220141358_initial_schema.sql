@@ -187,9 +187,8 @@ begin
     select * into product from public.products where id = target_product;
     if not found or product.publication_status <> 'published' then return; end if;
     if length(btrim(product.name)) = 0 or length(btrim(product.description)) = 0
-        or not exists (select 1 from public.menu_category_products where product_id = target_product)
         or not exists (select 1 from public.product_media where product_id = target_product and is_cover) then
-        raise exception 'Um produto publicado exige nome, descrição, categoria e uma mídia marcada como capa.' using errcode = '23514';
+        raise exception 'Um produto publicado exige nome, descrição e uma mídia marcada como capa.' using errcode = '23514';
     end if;
     if product.has_prices and (
         not exists (select 1 from public.product_prices where product_id = target_product and variant_id is null and menu_id is null and unit_id is null)
@@ -585,6 +584,28 @@ $$;
 ALTER FUNCTION "private"."register_restaurant_slug"() OWNER TO "postgres";
 
 
+CREATE FUNCTION "private"."remove_uncategorized_menu_product"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $$
+begin
+    if tg_op = 'UPDATE' and (new.menu_id, new.product_id) = (old.menu_id, old.product_id) then
+        return null;
+    end if;
+    delete from public.menu_products as membership
+    where membership.menu_id = old.menu_id and membership.product_id = old.product_id
+      and not exists (
+        select 1 from public.menu_category_products as link
+        where link.menu_id = membership.menu_id and link.product_id = membership.product_id
+      );
+    return null;
+end;
+$$;
+
+
+ALTER FUNCTION "private"."remove_uncategorized_menu_product"() OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "private"."require_product_prices_enabled"() RETURNS "trigger"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
@@ -671,7 +692,7 @@ begin
             select category.id, category.parent_id, ancestors.depth + 1
             from public.menu_categories as category
             join ancestors on category.id = ancestors.parent_id
-            where ancestors.depth <= 3
+            where ancestors.depth <= 2
         )
         select coalesce(max(depth), 0), coalesce(bool_or(id = new.id), false)
         into parent_depth, contains_self from ancestors;
@@ -687,13 +708,13 @@ begin
             union all
             select category.id, subtree.depth + 1
             from public.menu_categories as category join subtree on category.parent_id = subtree.id
-            where subtree.depth <= 3
+            where subtree.depth <= 2
         )
         select coalesce(max(depth), 1) into subtree_depth from subtree;
     end if;
 
-    if parent_depth + subtree_depth > 3 then
-        raise exception 'A árvore de categorias admite até três níveis.' using errcode = '23514';
+    if parent_depth + subtree_depth > 2 then
+        raise exception 'A árvore de categorias admite até dois níveis.' using errcode = '23514';
     end if;
     return new;
 end;
@@ -758,13 +779,13 @@ CREATE OR REPLACE FUNCTION "public"."assign_product_category"("target_product" "
     LANGUAGE "plpgsql"
     SET "search_path" TO ''
     AS $$
-declare
-    category public.menu_categories%rowtype;
+declare category public.menu_categories%rowtype;
 begin
     select * into strict category from public.menu_categories where id = target_category;
     if not private.can_manage_shared_content(category.restaurant_id) then
         raise exception 'O catálogo compartilhado exige autorização específica.' using errcode = '42501';
     end if;
+    perform pg_advisory_xact_lock(hashtextextended(category.restaurant_id::text, 11));
     insert into public.menu_products (restaurant_id, menu_id, product_id)
     values (category.restaurant_id, category.menu_id, target_product)
     on conflict (menu_id, product_id) do nothing;
@@ -995,10 +1016,14 @@ begin
     if exists (select 1 from unnest(target_products) p(id) where not exists (
         select 1 from public.menu_products where menu_id = target_menu and product_id = p.id
     )) then raise exception 'Selecione apenas produtos deste cardápio.' using errcode = '23514'; end if;
-    delete from public.menu_category_products where category_id = category.id;
     insert into public.menu_category_products (restaurant_id, menu_id, category_id, product_id, sort_order)
     select category.restaurant_id, target_menu, category.id, id, min(ordinality)::integer - 1
-    from unnest(target_products) with ordinality p(id, ordinality) group by id;
+    from unnest(target_products) with ordinality p(id, ordinality) group by id
+    on conflict (category_id, product_id) do update set sort_order = excluded.sort_order;
+    delete from public.menu_category_products
+    where category_id = category.id and not exists (
+        select 1 from unnest(target_products) as selected(id) where selected.id = product_id
+    );
 end;
 $$;
 
@@ -2115,7 +2140,7 @@ CREATE CONSTRAINT TRIGGER "published_menu_highlights" AFTER INSERT OR UPDATE ON 
 
 
 
-CREATE CONSTRAINT TRIGGER "published_product_category_data" AFTER INSERT OR DELETE OR UPDATE ON "public"."menu_category_products" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "private"."enforce_published_product"();
+CREATE CONSTRAINT TRIGGER "remove_uncategorized_menu_product" AFTER DELETE OR UPDATE ON "public"."menu_category_products" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "private"."remove_uncategorized_menu_product"();
 
 
 
@@ -2811,6 +2836,7 @@ REVOKE ALL ON FUNCTION private.protect_unit_fields() FROM PUBLIC, anon, authenti
 REVOKE ALL ON FUNCTION private.public_engagement_product(target_brand uuid, target_product uuid) FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION private.register_catalog_slug() FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION private.register_restaurant_slug() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION private.remove_uncategorized_menu_product() FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION private.require_product_prices_enabled() FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION private.set_comment_author() FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION private.set_updated_at() FROM PUBLIC, anon, authenticated, service_role;
@@ -3547,3 +3573,25 @@ CREATE POLICY "restaurant_assets_read" ON "storage"."objects" FOR SELECT TO "aut
 
 
 CREATE POLICY "restaurant_assets_update" ON "storage"."objects" FOR UPDATE TO "authenticated" USING ((("bucket_id" = ANY (ARRAY['restaurant-assets'::"text", 'menu-media-originals'::"text"])) AND "private"."can_manage_shared_content"("private"."storage_brand_id"("name")) AND (NOT "private"."is_registered_asset"("bucket_id", "name")))) WITH CHECK ((("bucket_id" = ANY (ARRAY['restaurant-assets'::"text", 'menu-media-originals'::"text"])) AND "private"."can_manage_shared_content"("private"."storage_brand_id"("name")) AND (NOT "private"."is_registered_asset"("bucket_id", "name"))));
+
+
+-- Configurações obrigatórias da instalação inicial.
+insert into public.features (key, name, is_paid)
+values ('menu', 'Cardápio', false);
+
+insert into public.platform_media_limits (
+    max_photos_per_product, max_photo_bytes, max_videos_per_product, max_video_bytes
+) values (8, 5000000, 3, 50000000);
+
+insert into storage.buckets (id, name, public, allowed_mime_types)
+values
+    ('restaurant-assets', 'restaurant-assets', false, array['image/jpeg', 'image/png', 'image/webp']),
+    ('menu-media-originals', 'menu-media-originals', false, array['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/webm']);
+
+-- Inicializa os perfis das identidades de autenticação que já existirem.
+insert into public.profiles (id)
+select id from auth.users
+on conflict (id) do nothing;
+
+select cron.schedule('menu-app-analytics-retention', '0 * * * *',
+    $$delete from public.analytics_events where occurred_at < now() - interval '30 days'$$);

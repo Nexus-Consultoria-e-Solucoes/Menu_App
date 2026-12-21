@@ -1,7 +1,7 @@
 # Supabase
 
-This directory holds the local configuration for your Supabase project, along with the migrations, functions, and seed data you add over time. Commit it to version control, but leave out local CLI state such as `.temp/` and any file with secrets, like `functions/.env`.
+Este diretório contém a configuração do Supabase local, os testes SQL e o arquivo de inicialização da Release 1.0. Mantenha esses arquivos versionados e mantenha o estado da CLI (`.temp/`) e as credenciais fora do repositório.
 
-Run `supabase --help` to see what the CLI can do, or read the [local development guide](https://supabase.com/docs/guides/local-development).
+Durante o desenvolvimento da primeira release, aplique as mudanças diretamente no banco local e incorpore o esquema resultante ao único arquivo em `migrations/`. Esse arquivo deve inicializar um banco vazio com todas as estruturas e configurações obrigatórias, mantendo a simplicidade definida em `../AGENTS.md`.
 
-[Supabase](https://supabase.com) is an open source Postgres development platform.
+Use `supabase --help` para consultar os comandos disponíveis ou leia o [guia de desenvolvimento local](https://supabase.com/docs/guides/local-development).
